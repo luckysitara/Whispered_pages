@@ -43,30 +43,30 @@ export default function PoemForm({ initialData }: PoemFormProps) {
       return;
     }
 
+    // Limit file size to 2.5MB to keep database payload reasonable
+    if (file.size > 2.5 * 1024 * 1024) {
+      setError("Image size should be less than 2.5MB.");
+      return;
+    }
+
     setIsUploading(true);
     setError("");
 
-    const formData = new FormData();
-    formData.append("file", file);
-
     try {
-      const res = await fetch("/api/upload", {
-        method: "POST",
-        body: formData,
-      });
-
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error || "Upload failed");
-      }
-
-      const data = await res.json();
-      setImage(data.url);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const base64String = reader.result as string;
+        setImage(base64String);
+        setIsUploading(false);
+      };
+      reader.onerror = () => {
+        setError("Failed to read file.");
+        setIsUploading(false);
+      };
+      reader.readAsDataURL(file);
     } catch (err) {
       console.error(err);
-      const errorMessage = err instanceof Error ? err.message : "Failed to upload image. Please try again.";
-      setError(errorMessage);
-    } finally {
+      setError("Failed to upload image. Please try again.");
       setIsUploading(false);
     }
   };
